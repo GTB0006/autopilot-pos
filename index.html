@@ -99,6 +99,20 @@ details summary{cursor:pointer;font-weight:600;font-size:19px;list-style:none;di
 details summary::after{content:"+";font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--suave)}
 details[open] summary::after{content:"−"}
 details p{color:var(--suave);margin-top:10px;max-width:70ch}
+.descarga{background:var(--bg)}
+.descarga .in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start}
+.descarga ul{padding-left:20px;color:var(--suave)}.descarga li{margin:6px 0}
+.formu{background:var(--panel);border-radius:18px;padding:clamp(18px,3vw,32px);display:grid;gap:14px}
+.formu label{display:grid;gap:6px;font-weight:600}
+.formu input[type=text],.formu input[type=tel],.formu input[type=email]{font:inherit;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--linea);background:var(--bg);color:var(--ink)}
+.formu input:focus-visible{outline:3px solid var(--oro);outline-offset:1px}
+.formu .acepto{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;color:var(--suave)}
+.formu .acepto input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--tinta)}
+.formu .dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.resultado{border-radius:14px;padding:18px;background:var(--panel);border:2px solid var(--oro)}
+.resultado .codigo{font:700 34px "Barlow Condensed",sans-serif;letter-spacing:.06em;color:var(--ink)}
+.resultado p{margin:8px 0}.error{color:#c0392b;font-weight:600}
+@media (max-width:760px){.descarga .in,.formu .dos{grid-template-columns:minmax(0,1fr)}}
 .faq .in{max-width:880px}
 .final{background:var(--tinta);color:#fff;text-align:left}
 .final .in{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
@@ -128,6 +142,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-betwe
   <div class="cta">
     <a class="btn oro wa" href="#contacto">Pedir una demostración</a>
     <a class="btn claro" href="#video">Ver el video</a>
+    <a class="btn claro" href="#descargar" id="botonDescargar" hidden>Descargar prueba gratis</a>
   </div>
   <p class="nota">15 días de prueba con todo. Sin tarjeta de crédito.</p>
 
@@ -218,6 +233,36 @@ footer .in{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-betwe
   </ol>
 </div></section>
 
+<section class="band descarga" id="descargar" hidden><div class="in">
+  <div>
+    <h2>Descárguelo y pruébelo 15 días</h2>
+    <p class="lead">Déjenos sus datos y le enviamos el instalador por WhatsApp. Se instala con doble clic y no necesita internet.</p>
+    <ul>
+      <li>Computador con Windows 10 u 11.</li>
+      <li>Los 15 días incluyen todo: ventas, inventario, cierres y copias.</li>
+      <li>Si Windows dice "Windows protegió su PC", pulse <b>Más información</b> y <b>Ejecutar de todas formas</b>.</li>
+      <li>¿Prefiere que lo instalemos nosotros? <a class="wa" href="#contacto">Escríbanos</a>.</li>
+    </ul>
+  </div>
+  <div>
+    <form class="formu" id="formDescarga" novalidate>
+      <label>Su nombre<input type="text" name="nombre" autocomplete="name" required maxlength="80"></label>
+      <div class="dos">
+        <label>Negocio<input type="text" name="negocio" autocomplete="organization" required maxlength="80" placeholder="Ej. Peluquería La 10"></label>
+        <label>Ciudad o municipio<input type="text" name="ciudad" autocomplete="address-level2" required maxlength="60"></label>
+      </div>
+      <div class="dos">
+        <label>WhatsApp<input type="tel" name="whatsapp" autocomplete="tel-national" required inputmode="numeric" placeholder="300 123 4567"></label>
+        <label>Correo<input type="email" name="correo" autocomplete="email" required maxlength="120"></label>
+      </div>
+      <label class="acepto"><input type="checkbox" name="acepta_datos" required><span>Autorizo a Cristian Pineda a guardar y usar mis datos (nombre, negocio, ciudad, WhatsApp y correo) para enviarme el instalador y contactarme sobre Autopilot POS, conforme a la Ley 1581 de 2012. Puedo pedir que los corrija o los borre escribiendo al WhatsApp 301 248 1069.</span></label>
+      <p class="error" id="errorDescarga" role="alert"></p>
+      <button class="btn oro" type="submit">Pedir el instalador</button>
+    </form>
+    <div class="resultado" id="resultadoDescarga" hidden aria-live="polite"></div>
+  </div>
+</div></section>
+
 <section class="band faq" id="preguntas"><div class="in">
   <h2>Preguntas frecuentes</h2>
   <details><summary>¿Necesita internet?</summary><p>No. El programa y los datos están en el computador de su negocio. Si se va el internet, se sigue vendiendo. El internet solo se usa si usted quiere guardar copias en la nube.</p></details>
@@ -250,6 +295,66 @@ footer .in{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-betwe
     for (const a of document.querySelectorAll("a.wa")) { a.href = `https://wa.me/${WHATSAPP}?text=${texto}`; a.target = "_blank"; a.rel = "noopener"; }
     document.getElementById("tel").textContent = "WhatsApp +" + WHATSAPP.replace(/^57/, "57 ");
   }
+}
+</script>
+<script>
+{
+  // Servidor de descargas (Cloudflare Worker, T56). Vacío = la sección de descarga no se muestra.
+  const SERVIDOR = "";
+  const seccion = document.getElementById("descargar");
+  const form = document.getElementById("formDescarga");
+  const caja = document.getElementById("resultadoDescarga");
+  const error = document.getElementById("errorDescarga");
+
+  // Arma el resultado con nodos de texto (nada de innerHTML con datos que vienen de afuera).
+  function mostrar(...partes) {
+    caja.replaceChildren(...partes);
+    caja.hidden = false;
+    form.hidden = true;
+    caja.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  const p = (texto) => Object.assign(document.createElement("p"), { textContent: texto });
+  const enlace = (texto, href, clase = "btn oro") => Object.assign(document.createElement("a"), { textContent: texto, href, className: clase, target: "_blank", rel: "noopener" });
+
+  async function iniciar() {
+    try {
+      const r = await fetch(SERVIDOR + "/modo");
+      const { modo } = await r.json();
+      if (modo === "cerrado") return;      // la página queda solo con WhatsApp
+      seccion.hidden = false;
+      document.getElementById("botonDescargar").hidden = false;
+    } catch (e) { /* si el servidor no responde, la página sigue con WhatsApp */ }
+  }
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    error.textContent = "";
+    const d = Object.fromEntries(new FormData(form));
+    d.acepta_datos = form.acepta_datos.checked;
+    const boton = form.querySelector("button");
+    boton.disabled = true;
+    try {
+      const r = await fetch(SERVIDOR + "/solicitudes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
+      const res = await r.json();
+      if (res.estado === "autorizada") {
+        mostrar(p("Listo. Su instalador está aquí (el enlace es personal y vence en 3 días):"), enlace("Descargar Autopilot POS", res.enlace),
+                p("Si Windows dice \"Windows protegió su PC\", pulse Más información y Ejecutar de todas formas."));
+      } else if (res.estado === "pendiente") {
+        const codigo = Object.assign(document.createElement("div"), { className: "codigo", textContent: res.codigo });
+        mostrar(p("Recibimos su solicitud. Su código es:"), codigo,
+                p("Avísenos por WhatsApp con este botón y le enviamos el enlace de descarga, normalmente el mismo día."),
+                enlace("Avisar por WhatsApp", res.whatsapp));
+      } else if (res.estado === "cerrado") {
+        mostrar(p(res.mensaje), enlace("Escribir por WhatsApp", res.whatsapp));
+      } else {
+        error.textContent = res.error || "No se pudo enviar. Intente de nuevo.";
+      }
+    } catch (e) {
+      error.textContent = "No hay conexión con el servidor. Intente de nuevo o escríbanos por WhatsApp.";
+    } finally { boton.disabled = false; }
+  });
+
+  if (SERVIDOR) iniciar();
 }
 </script>
 </body>
